@@ -204,8 +204,7 @@ async function boot() {
   setupUI();
   setupMapUI();
   player.teleport(WORLD.START.x, WORLD.START.z, START_HEADING);
-  syncJournal(null);
-  updateCounters();
+  syncRegion(null);
 
   // warm up shaders before revealing the world
   sky.update(0, camera, cam.focus, 0);
@@ -260,19 +259,10 @@ function hideIntroTip() {
   game.startedMoving = true;
 }
 
-function syncJournal(p) {
-  const loc = $('#journal-loc'), desc = $('#journal-desc');
-  if (p) { loc.textContent = p.name; desc.textContent = p.desc; }
-  else { loc.textContent = '风栖原'; desc.textContent = '风从山冈出发，掠过野花与草浪。往湖心去，古树与红顶小屋正在等你。'; }
+function syncRegion(p) {
   const cur = p ? p : (game.currentPoiId ? poiById(game.currentPoiId) : null);
   const region = $('#minimap-region');
   if (region) region.textContent = cur ? cur.name : '风栖原';
-}
-function updateCounters() {
-  const pc = $('#poi-count'), bc = $('#bell-count');
-  if (pc) pc.textContent = `${game.discovered.size} / ${POIS.length}`;
-  if (bc) bc.textContent = `${game.bellsCollected} / ${BELLS.length}`;
-  updateMapUI();
 }
 
 let promptBuilt = '';
@@ -423,7 +413,6 @@ function setupUI() {
     if (!document.fullscreenElement) document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
     else document.exitFullscreen && document.exitFullscreen();
   });
-  $('#btn-journal').addEventListener('click', openMap);
   $('#minimap-btn').addEventListener('click', openMap);
   $('#map-close').addEventListener('click', closeMap);
   $('#map-overlay').addEventListener('click', (e) => { if (e.target.id === 'map-overlay') closeMap(); });
@@ -485,8 +474,8 @@ function discoverPoi(p, silent = false) {
   if (game.discovered.has(p.id)) return;
   game.discovered.add(p.id);
   game.currentPoiId = p.id;
-  syncJournal(p);
-  updateCounters();
+  syncRegion(p);
+  updateMapUI();
   if (!silent) {
     showLocationBanner(p);
     if (audio && audio.chime) audio.chime(0.04);
@@ -499,7 +488,7 @@ function checkDiscoveryAndRegion() {
     if (game.discovered.has(p.id)) continue;
     if (Math.hypot(px - p.x, pz - p.z) < p.r) discoverPoi(p);
   }
-  // nearest known region for the journal
+  // nearest known region for the minimap caption
   let best = null, bestD = Infinity;
   for (const p of POIS) {
     const d = Math.hypot(px - p.x, pz - p.z);
@@ -507,7 +496,7 @@ function checkDiscoveryAndRegion() {
   }
   if (best && game.currentPoiId !== best.id) {
     game.currentPoiId = best.id;
-    syncJournal(best);
+    syncRegion(best);
     updateMapUI();
   }
 }
@@ -522,7 +511,7 @@ function checkBells() {
       bells.collect(b);
       game.bellsCollected++;
       effects.burst.trigger(new THREE.Vector3(b.def.x, b.baseY + 0.4, b.def.z));
-      updateCounters();
+      updateMapUI();
       const left = BELLS.length - game.bellsCollected;
       showToast('拾得风之铃', `${b.def.name} · ${left > 0 ? '还差 ' + left + ' 枚' : '风之铃已全部集齐！'}`, '铃');
       if (audio && audio.chime) audio.chime(0.05);
@@ -575,7 +564,7 @@ function fastTravel(poiId) {
     cam.yaw = yaw; cam.pitch = 0.2; cam.targetDist = 9.5; cam.dist = 9.5;
     snapCamera();
     game.currentPoiId = p.id;
-    syncJournal(p);
+    syncRegion(p);
     updateMapUI();
     hideVeil();
     setTimeout(() => { game.veil = false; showToast('抵达 · ' + p.name, p.desc, '✦'); }, 420);
@@ -828,7 +817,7 @@ window.__windmere = {
   get atmo() { return atmo; }, get bells() { return bells; }, get effects() { return effects; },
   get fps() { return fpsSmooth; },
   setTime, fastTravel, discoverPoi, openMap, closeMap, togglePhoto, snapCamera,
-  discoverAll() { for (const p of POIS) discoverPoi(p, true); game.discovered.add('meadow'); syncJournal(poiById(game.currentPoiId || 'meadow')); updateCounters(); },
+  discoverAll() { for (const p of POIS) discoverPoi(p, true); game.discovered.add('meadow'); syncRegion(poiById(game.currentPoiId || 'meadow')); updateMapUI(); },
   teleport(x, z, yaw, camYaw = yaw, pitch = 0.2, dist = 9.0) {
     player.teleport(x, z, yaw);
     cam.yaw = camYaw; cam.pitch = pitch; cam.targetDist = dist; cam.dist = dist;
