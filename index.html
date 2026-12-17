@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1a63c8" />
+  <meta name="description" content="风栖原 Windmere — 一个吉卜力风格的 3D 开放世界：草原、镜风湖、风栖岛与霜歌冰川。" />
+  <title>风栖原 Windmere · 风与旅途的开放世界</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%233f8f9b'/%3E%3Cpath d='M12 30c10-12 28-12 38-2M16 38c9-7 21-6 30 1M22 46c6-4 13-3 18 1' stroke='%23f6efdf' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <canvas id="scene" aria-label="风栖原 3D 世界"></canvas>
+  <div id="vignette" aria-hidden="true"></div>
+  <div id="grain" aria-hidden="true"></div>
+
+  <div id="ui">
+    <!-- ============================ Loading ============================ -->
+    <div id="loading">
+      <div class="loading-inner">
+        <svg class="loading-mark" viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="55" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".35"/>
+          <circle cx="60" cy="60" r="46" fill="none" stroke="currentColor" stroke-width="1" opacity=".25" stroke-dasharray="2 5"/>
+          <path d="M27 54c14-18 44-20 64-4M31 68c14-10 33-10 50 1M40 82c10-6 22-5 32 2" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M92 50c5-4 6-10 2-14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>
+        </svg>
+        <div class="loading-kicker">WINDMERE · 开放世界</div>
+        <h1 class="loading-title">风栖原</h1>
+        <p class="loading-sub">风与旅途的故事，正从山岗上开始。</p>
+        <div class="loading-track"><span id="loading-fill"></span></div>
+        <div class="loading-status" id="loading-text">正在唤醒风…</div>
+      </div>
+    </div>
+
+    <!-- ============================ Top HUD ============================ -->
+    <header id="hud-top" class="hud-hidden">
+      <div class="brand-block">
+        <div class="brand-seal" aria-hidden="true">
+          <svg viewBox="0 0 40 40"><path d="M7 17c6-7 17-8 25-2M9 23c5-4 12-4 18 0M13 29c3-2 7-2 11 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+        <div>
+          <div class="brand-title">风栖原 <span>WINDMERE</span></div>
+          <div class="brand-sub" id="time-label">晴空午后 · 风从西来</div>
+        </div>
+      </div>
+
+      <div class="compass-block">
+        <canvas id="compass"></canvas>
+      </div>
+
+      <div class="top-actions">
+        <div class="time-switch" id="time-switch" role="group" aria-label="切换时间">
+          <button data-time="dawn" title="薄雾清晨"><svg viewBox="0 0 24 24"><path d="M4 18h16M7 18a5 5 0 0 1 10 0M12 5v3M5.5 9.5l1.8 1.8M18.5 9.5l-1.8 1.8M2 14h2M20 14h2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>晨</span></button>
+          <button data-time="day" class="active" title="晴空午后"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3L17 7M7 17l-1.7 1.7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>昼</span></button>
+          <button data-time="dusk" title="琥珀黄昏"><svg viewBox="0 0 24 24"><path d="M3 17h18M6.5 17a5.5 5.5 0 0 1 11 0M12 4v4M5 9l2 2M19 9l-2 2M2 13l1.5 1M22 13l-1.5 1M6 21h12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>暮</span></button>
+          <button data-time="night" title="星河静夜"><svg viewBox="0 0 24 24"><path d="M19.5 15.3A8 8 0 0 1 8.7 4.5a8.2 8.2 0 1 0 10.8 10.8Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M17 4.5l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7Z" fill="currentColor"/></svg><span>夜</span></button>
+        </div>
+        <button class="icon-btn" id="btn-sound" title="环境声 (O)">
+          <svg class="ic-on" viewBox="0 0 24 24"><path d="M4 9.5v5h3.4l4.6 3.8V5.7L7.4 9.5H4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M15.5 9a4.3 4.3 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <svg class="ic-off" viewBox="0 0 24 24"><path d="M4 9.5v5h3.4l4.6 3.8V5.7L7.4 9.5H4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-photo" title="留影模式 (H)">
+          <svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-fullscreen" title="全屏">
+          <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ============================ Journal ============================ -->
+    <aside id="journal" class="paper-panel hud-hidden">
+      <div class="panel-kicker">旅人手记 <span>TRAVELER'S JOURNAL</span></div>
+      <div class="journal-place" id="journal-loc">风吟草原</div>
+      <p class="journal-desc" id="journal-desc">风从山岗出发，掠过齐腰的野花与草浪。</p>
+      <div class="journal-stats">
+        <div class="stat"><b id="poi-count">0 / 7</b><small>已发现地点</small></div>
+        <div class="stat-sep"></div>
+        <div class="stat"><b id="bell-count">0 / 8</b><small>风之铃</small></div>
+      </div>
+      <button class="btn-line" id="btn-journal"><span>展开旅人舆图</span><kbd>M</kbd></button>
+    </aside>
+
+    <!-- ============================ Controls hint ============================ -->
+    <div id="controls-hint" class="paper-panel hud-hidden">
+      <div class="hint-row">
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 漫游</span>
+        <span><kbd>Shift</kbd> 疾跑</span>
+        <span><kbd>空格</kbd> 跳跃</span>
+        <span><kbd>F</kbd> 风之翼</span>
+      </div>
+      <div class="hint-row">
+        <span><kbd>拖拽</kbd> 环顾</span>
+        <span><kbd>滚轮</kbd> 远近</span>
+        <span><kbd>E</kbd> 互动</span>
+        <span><kbd>H</kbd> 留影</span>
+      </div>
+    </div>
+
+    <!-- ============================ Minimap ============================ -->
+    <div id="minimap-wrap" class="hud-hidden">
+      <div class="minimap-ring">
+        <canvas id="minimap"></canvas>
+      </div>
+      <div class="minimap-caption"><span id="minimap-region">镜风湖 · 风栖岛</span><button id="minimap-btn" title="展开舆图 (M)"><kbd>M</kbd> 舆图</button></div>
+    </div>
+
+    <!-- ============================ Center prompts ============================ -->
+    <div id="prompt" class="prompt" role="status"></div>
+    <div id="glide-hud" class="glide-hud">
+      <div class="glide-meter"><span id="glide-alt">高度 0m</span><i></i><span id="glide-speed">风速 0 m/s</span></div>
+      <div class="glide-keys"><kbd>W</kbd><kbd>S</kbd> 俯仰 <kbd>A</kbd><kbd>D</kbd> 转向 <kbd>空格</kbd> 乘风 <kbd>Shift</kbd> 俯冲 <kbd>F</kbd> 收翼</div>
+    </div>
+    <div id="toast-wrap" aria-live="polite"></div>
+
+    <!-- ============================ Location banner ============================ -->
+    <div id="location-banner">
+      <div class="lb-line"></div>
+      <div class="lb-kicker">发 现 新 地 点</div>
+      <div class="lb-title" id="lb-title">风栖岛</div>
+      <div class="lb-en" id="lb-en">WINDREST ISLE</div>
+      <div class="lb-desc" id="lb-desc"></div>
+      <div class="lb-line"></div>
+    </div>
+
+    <!-- ============================ Intro tip ============================ -->
+    <div id="intro-tip">
+      <span class="intro-dot"></span>
+      <span><b>拖动画面</b> 环顾四周，<b>W A S D</b> 向湖心走去；从山岗按 <b>F</b> 可展开风之翼滑翔。</span>
+    </div>
+
+    <!-- ============================ Photo mode exit ============================ -->
+    <div id="photo-chip">留影模式 <kbd>H</kbd> 返回旅途</div>
+
+    <!-- ============================ Map overlay ============================ -->
+    <div id="map-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-label="旅人舆图">
+      <div class="map-sheet">
+        <button class="overlay-close" id="map-close" aria-label="关闭地图">×</button>
+        <div class="map-head">
+          <div>
+            <div class="panel-kicker">风栖原舆图 <span>MAP OF WINDMERE</span></div>
+            <h2>旅人舆图</h2>
+          </div>
+          <p>风会记得每一个脚印。<br>点击已发现的地标，乘风前往那里。</p>
+        </div>
+        <div class="map-body">
+          <div class="map-canvas-wrap">
+            <canvas id="bigmap"></canvas>
+            <div id="bigmap-markers"></div>
+          </div>
+          <aside class="map-side">
+            <div class="map-side-title">地标 <span>LANDMARKS</span></div>
+            <div id="map-poi-list"></div>
+            <div class="map-tip"><span class="dot-gold"></span> 金色圆点是尚未拾取的「风之铃」<br><span class="dot-red"></span> 朱红箭头是你所在的位置</div>
+            <div class="map-legend-row">
+              <span><i class="lg lg-grass"></i>草原</span><span><i class="lg lg-water"></i>湖水</span><span><i class="lg lg-ice"></i>冰川</span><span><i class="lg lg-path"></i>小径</span>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================ Mobile controls ============================ -->
+    <div id="mobile-controls">
+      <div id="joystick"><div id="joystick-knob"></div></div>
+      <div class="touch-buttons">
+        <button id="tb-run" class="round-btn small">跑</button>
+        <button id="tb-glide" class="round-btn">风之翼</button>
+        <button id="tb-jump" class="round-btn big">跃</button>
+      </div>
+    </div>
+  </div>
+
+  <noscript><div class="noscript">请启用 JavaScript 以进入风栖原。</div></noscript>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
